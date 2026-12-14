@@ -3,6 +3,7 @@ import ast
 from typing import Iterator, Optional
 from ..diagnostic import Diagnostic
 from .base import Regle
+from ..i18n import t
 
 SEPARATIONS = {"train_test_split", "ShuffleSplit", "StratifiedShuffleSplit",
                "RepeatedKFold", "RepeatedStratifiedKFold", "GroupShuffleSplit"}
@@ -11,11 +12,7 @@ RECHERCHES = {"RandomizedSearchCV", "HalvingRandomSearchCV"}
 REECHANTILLONNEURS = {"SMOTE", "ADASYN", "BorderlineSMOTE", "SVMSMOTE", "SMOTENC",
                       "KMeansSMOTE", "RandomOverSampler", "RandomUnderSampler",
                       "SMOTEENN", "SMOTETomek"}
-POURQUOI = {
-    "separation": "Chaque exécution donne une séparation différente : le score peut varier de plusieurs points.",
-    "recherche": "Chaque exécution teste d'autres combinaisons : le meilleur réglage et le score changent.",
-    "reechantillonnage": "Chaque exécution crée d'autres exemples : le score varie d'une exécution à l'autre.",
-}
+
 
 
 def _kw(appel: ast.Call, nom: str) -> Optional[ast.keyword]:
@@ -74,11 +71,13 @@ class ML004(Regle):
             confiance = "haute" if resolu else "moyenne"
             if graine is not None and graine < n.lineno:
                 confiance = "basse"
-            detail = "avec random_state=None" if kw else "sans random_state"
+
+            L = ctx.langue
+            detail = t(L, "ML004.none") if kw else t(L, "ML004.sans")
             yield Diagnostic(
-                fichier=ctx.source.chemin, ligne=n.lineno, colonne=n.col_offset + 1,
-                regle=self.code, gravite="basse", confiance=confiance,
-                message=f"{parties[-1]} est appelé {detail}.",
-                pourquoi=POURQUOI[cat],
-                correction="ajouter random_state=42 (ou toute valeur fixe).",
+                file=ctx.source.chemin, line=n.lineno, column=n.col_offset + 1,
+                rule=self.code, severity="basse", confidence=confiance,
+                message=t(L, "ML004.message", nom=parties[-1], detail=detail),
+                why=t(L, f"ML004.{cat}"),
+                fix=t(L, "ML004.correction"),
             )

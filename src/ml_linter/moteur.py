@@ -13,6 +13,7 @@ from .imports import TableImports
 class Contexte:
     source: Source
     imports: TableImports
+    langue: str = "en"
 
     @property
     def arbre(self) -> ast.Module:
@@ -24,7 +25,7 @@ class Options:
     select: Set[str] = field(default_factory=set)
     ignore: Set[str] = field(default_factory=set)
     show_low: bool = False
-
+    langue: str = "en"
 
 
 
@@ -37,17 +38,17 @@ def regles_actives(options: Options) -> List[Regle]:
 
 
 def analyser_source(source: Source, options: Options) -> List[Diagnostic]:
-    ctx = Contexte(source, TableImports(source.arbre))
+    ctx = Contexte(source, TableImports(source.arbre), options.langue)
     sortie: List[Diagnostic] = []
     for regle in regles_actives(options):
         for d in regle.verifier(ctx):
-            if source.est_ignore(d.ligne, d.regle):
+            if source.est_ignore(d.line, d.rule):
                 continue
-            if d.confiance == "basse" and not options.show_low:
+            if d.confidence == "basse" and not options.show_low:
                 continue
-            d.cellule, d.ligne = source.localiser(d.ligne)
+            d.cell, d.line = source.localiser(d.line)
             sortie.append(d)
-    sortie.sort(key=lambda d: (d.cellule or 0, d.ligne, d.colonne, d.regle))
+    sortie.sort(key=lambda d: (d.cell or 0, d.line, d.column, d.rule))
     return sortie
 
 

@@ -6,7 +6,7 @@ import ast
 
 def alertes(code: str):
     src = Source("t.py", ast.parse(code))
-    return [d.regle for d in analyser_source(src, Options())]
+    return [d.rule for d in analyser_source(src, Options())]
 
 
 def test_tts_sans_graine():
@@ -26,3 +26,13 @@ def test_alias():
 
 def test_autre_bibliotheque():
     assert alertes("from monpaquet import train_test_split\ntrain_test_split(X)") == []
+
+def test_langue_fr():
+    src = Source("t.py", ast.parse("from sklearn.model_selection import train_test_split\ntrain_test_split(X)"))
+    d = analyser_source(src, Options(langue="fr"))[0]
+    assert "sans random_state" in d.message
+
+def test_langue_en_par_defaut():
+    src = Source("t.py", ast.parse("from sklearn.model_selection import train_test_split\ntrain_test_split(X)"))
+    d = analyser_source(src, Options())[0]
+    assert "without random_state" in d.message

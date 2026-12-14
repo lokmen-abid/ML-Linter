@@ -7,16 +7,16 @@ NIVEAUX = ("basse", "moyenne", "haute")
 
 @dataclass
 class Diagnostic:
-    fichier: str
-    ligne: int
-    colonne: int
-    regle: str
-    gravite: str
-    confiance: str
+    file: str
+    line: int
+    column: int
+    rule: str
+    severity: str
+    confidence: str
     message: str
-    pourquoi: str
-    correction: str
-    cellule: Optional[int] = None
+    why: str
+    fix: str
+    cell: Optional[int] = None
 
     def to_dict(self) -> dict:
         return asdict(self)
