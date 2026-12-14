@@ -1,14 +1,102 @@
-# ML-Linter
-Static linter for ML notebooks and scripts that catches silent bugs like data leakage, test-set tuning and missing seeds before they corrupt your results.
+# ml-linter
 
+**Catch the silent bugs that make your ML results look better than they are.**
+
+Data leakage, test-set tuning, missing seeds… these bugs don't crash your notebook.
+They just give you a score you can't trust. `ml-linter` reads your `.py` and `.ipynb`
+files and flags them **before** they reach a report, a Kaggle submission or production.
+
+```python
+scaler = StandardScaler().fit(X)          # fitted on ALL the data
+X_train, X_test = train_test_split(X)     # split happens too late → leakage
+```
+
+> ⚠️ Early stage: 1 rule available, 8 more coming. Feedback and stars welcome!
+
+## Install
+
+```bash
+pip install ml-linter
+```
+
+Python 3.10+. **Zero dependencies**: no need to install scikit-learn, pandas or Jupyter.
+
+## Usage
+
+```bash
+ml-linter notebook.ipynb
+ml-linter src/ notebooks/          # whole folders
+ml-linter . --format json          # machine-readable output
+ml-linter . --lang fr              # messages in French
+```
+
+Example output:
+
+```
+analysis.ipynb:cell 4:2:14 ML004 [severity: low, confidence: high]
+  train_test_split is called without random_state.
+  Each run gives a different split: the score can vary by several points.
+  Fix: add random_state=42 (or any fixed value).
+
+1 problem(s) found.
+```
+
+Exit code is `1` when problems are found, `0` otherwise, ready for CI.
+
+## Rules
+
+| Code  | Problem                                           | Status |
+|-------|---------------------------------------------------|--------|
+| ML001 | Preprocessing fitted before the train/test split  | 🚧 soon |
+| ML002 | Model or transformer fitted on the test set       | 🚧 soon |
+| ML003 | Test set used during training                     | 🚧 soon |
+| ML004 | Random split or search without `random_state`     | ✅ |
+| ML005 | Feature selection before the split                | 🚧 soon |
+| ML006 | Model evaluated on its training data              | 🚧 soon |
+| ML007 | Text vectorizer fitted before the split           | 🚧 soon |
+| ML008 | Oversampling (SMOTE…) before the split            | 🚧 soon |
+| ML009 | Hyperparameters tuned on the test score           | 🚧 soon |
+
+Every rule is backed by a reproducible experiment showing how much the bug inflates the score.
+
+## Options
+
+| Option | Effect |
+|--------|--------|
+| `--select ML004,ML001` | Run only these rules |
+| `--ignore ML004` | Skip these rules |
+| `--show-low` | Also show low-confidence findings |
+| `--format text\|json` | Output format |
+| `--lang en\|fr` | Message language (default: English) |
+
+## Silence a finding
+
+```python
+X_tr, X_te = train_test_split(X)  # noqa: ML004
+```
+
+`# noqa` alone silences every rule on that line.
 
 ## pre-commit
 
 ```yaml
 repos:
-  - repo: https://github.com/lokmen-abid/ML-Linter
+  - repo: https://github.com/lokmen-abid/ml-linter
     rev: v0.2.0
     hooks:
       - id: ml-linter
-        args: [--lang, fr]   # optionnel
-``` 
+```
+
+## Safe by design
+
+`ml-linter` only **parses** your code with Python's `ast` module.
+It never runs, imports or evaluates the files it checks.
+
+## Contributing
+
+Ideas for new rules, false positives, or notebooks where the linter got it wrong:
+please [open an issue](https://github.com/lokmen-abid/ml-linter/issues).
+
+## License
+
+MIT

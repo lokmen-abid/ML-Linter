@@ -13,7 +13,7 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="ml-linter", description="Détecte les bugs silencieux dans le code ML.")
     p.add_argument("chemins", nargs="+", help="fichiers .py/.ipynb ou dossiers")
     p.add_argument("--lang", choices=["en", "fr"], default="en")
-    p.add_argument("--format", choices=["texte", "json"], default="texte")
+    p.add_argument("--format", choices=["text", "json"], default="text")
     p.add_argument("--select", type=_codes, default=set(), help="ex. ML004,ML001")
     p.add_argument("--ignore", type=_codes, default=set())
     p.add_argument("--show-low", action="store_true", help="afficher la confiance basse")
