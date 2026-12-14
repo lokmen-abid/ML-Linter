@@ -1,7 +1,7 @@
 """Lecture des fichiers .py et .ipynb et construction d'un AST unique."""
 from __future__ import annotations
 
-import ast, io, json, re, tokenize
+import ast, io, json, re, tokenize, warnings
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
@@ -49,7 +49,7 @@ def charger_py(chemin: Path) -> Source:
     code = chemin.read_text(encoding="utf-8")
     src = Source(str(chemin), ast.Module(body=[], type_ignores=[]))
     try:
-        src.arbre = ast.parse(code, filename=str(chemin))
+        src.arbre = ast.parse(code, str(chemin))
     except SyntaxError as e:
         src.erreurs.append(f"erreur de syntaxe ligne {e.lineno} : {e.msg}")
         return src
@@ -72,7 +72,7 @@ def charger_ipynb(chemin: Path) -> Source:
         code = _neutraliser_magies("".join(texte) if isinstance(texte, list) else texte)
         nb_lignes = code.count("\n") + 1
         try:
-            arbre = ast.parse(code)
+            arbre = _parser(code)
         except SyntaxError as e:
             src.erreurs.append(f"cellule {num} ignorée, ligne {e.lineno} : {e.msg}")
             decalage += nb_lignes
@@ -88,3 +88,8 @@ def charger_ipynb(chemin: Path) -> Source:
 
 def charger(chemin: Path) -> Source:
     return charger_ipynb(chemin) if chemin.suffix == ".ipynb" else charger_py(chemin)
+
+def _parser(code: str, nom: str = "<cellule>") -> ast.Module:
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", SyntaxWarning)
+        return ast.parse(code, filename=nom)
