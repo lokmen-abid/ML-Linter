@@ -1,0 +1,9 @@
+repos:
+  - repo: local
+    hooks:
+      - id: ml-linter
+        name: ml-linter
+        entry: ml-linter
+        language: system
+        types_or: [python, jupyter]
+        exclude: ^tests/exemples/
