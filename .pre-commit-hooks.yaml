@@ -1,0 +1,6 @@
+- id: ml-linter
+  name: ml-linter
+  description: Detect silent ML bugs (data leakage, missing seeds...) in .py and .ipynb files.
+  entry: ml-linter
+  language: python
+  types_or: [python, jupyter]
