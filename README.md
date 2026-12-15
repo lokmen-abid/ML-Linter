@@ -12,7 +12,7 @@ scaler = StandardScaler().fit(X)          # fitted on ALL the data
 X_train, X_test = train_test_split(X)     # split happens too late → leakage
 ```
 
-> ⚠️ Early stage: 1 rule available, 8 more coming. Feedback and stars welcome!
+> ⚠️ Early stage: 2 rules available (data leakage, missing seeds), 7 more coming. Feedback and stars welcome!
 
 ## Install
 
@@ -34,12 +34,13 @@ ml-linter . --lang fr              # messages in French
 Example output:
 
 ```
-analysis.ipynb:cell 4:2:14 ML004 [severity: low, confidence: high]
-  train_test_split is called without random_state.
-  Each run gives a different split: the score can vary by several points.
-  Fix: add random_state=42 (or any fixed value).
+analysis.ipynb:cell 4:1:7 ML001 [severity: high, confidence: high]
+  TargetEncoder is fitted on df with fit() (cell 4, line 1) before train_test_split (cell 6, line 2).
+  The target of test rows leaks into the features: the score can be heavily inflated.
+  Fix: split first, then fit on the training set only, or use a Pipeline.
 
 1 problem(s) found.
+
 ```
 
 Exit code is `1` when problems are found, `0` otherwise, ready for CI.
@@ -48,7 +49,7 @@ Exit code is `1` when problems are found, `0` otherwise, ready for CI.
 
 | Code  | Problem                                           | Status |
 |-------|---------------------------------------------------|--------|
-| ML001 | Preprocessing fitted before the train/test split  | 🚧 soon |
+| ML001 | Preprocessing fitted before train_test_split (data leakage) | ✅ |
 | ML002 | Model or transformer fitted on the test set       | 🚧 soon |
 | ML003 | Test set used during training                     | 🚧 soon |
 | ML004 | Random split or search without `random_state`     | ✅ |
