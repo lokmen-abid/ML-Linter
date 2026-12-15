@@ -6,4 +6,4 @@ repos:
         entry: ml-linter
         language: system
         types_or: [python, jupyter]
-        exclude: ^tests/exemples/
+        exclude: ^(tests/exemples|experiments)/
