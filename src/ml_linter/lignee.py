@@ -10,6 +10,27 @@ from typing import Dict, List, Optional
 FULL, TRAIN, VAL, TEST = "FULL", "TRAIN", "VAL", "TEST"
 NOM_SEPARATION = "sklearn.model_selection.train_test_split"
 
+CATALOGUE: Dict[str, str] = {}
+for _cat, _noms in {
+    "T_STAT": "StandardScaler MinMaxScaler RobustScaler MaxAbsScaler QuantileTransformer "
+    "PowerTransformer SimpleImputer KNNImputer IterativeImputer PCA TruncatedSVD KBinsDiscretizer",
+    "T_SUP": "TargetEncoder LinearDiscriminantAnalysis",
+    "T_SEL": "SelectKBest SelectPercentile SelectFpr SelectFdr SelectFwe GenericUnivariateSelect "
+    "SelectFromModel RFE RFECV SequentialFeatureSelector",
+    "T_TXT": "TfidfVectorizer CountVectorizer TfidfTransformer Tokenizer TextVectorization",
+    "T_RES": "SMOTE ADASYN BorderlineSMOTE SVMSMOTE SMOTENC KMeansSMOTE RandomOverSampler "
+    "RandomUnderSampler SMOTEENN SMOTETomek",
+    "IGNORE": "FunctionTransformer Normalizer Binarizer PolynomialFeatures HashingVectorizer "
+    "OneHotEncoder OrdinalEncoder LabelEncoder",
+    "PIPELINE": "Pipeline make_pipeline",
+}.items():
+    for _nom in _noms.split():
+        CATALOGUE[_nom] = _cat
+
+BIBLIOTHEQUES = ("sklearn", "imblearn", "category_encoders", "keras", "tensorflow")
+AJUSTEMENTS = {"fit", "fit_transform", "fit_resample", "partial_fit", "fit_on_texts", "adapt"}
+TRANSFORMATIONS = {"transform", "fit_transform", "texts_to_sequences"}
+
 
 @dataclass(eq=False)
 class Version:
@@ -18,6 +39,32 @@ class Version:
     parents: List["Version"] = field(default_factory=list)
     etiquette: Optional[str] = None
 
+@dataclass(eq=False)
+class Objet:
+    """Un transformateur ou rééchantillonneur créé dans le code."""
+
+    classe: str
+    catalogue: str
+    ligne: int
+    resolu: bool
+    dans_pipeline: bool = False
+
+    @property
+    def court(self) -> str:
+        return self.classe.split(".")[-1]
+
+
+@dataclass
+class Ajustement:
+    """t.fit(A), t.fit_transform(A)... : sur quoi l'objet a appris."""
+
+    objet: Objet
+    methode: str
+    donnees: List[Version]
+    ligne: int
+    colonne: int
+    sorties: List[Version] = field(default_factory=list)
+    appel: Optional[ast.Call] = None
 
 @dataclass
 class Separation:
@@ -34,6 +81,10 @@ class Lignee:
         self.courant: Dict[str, Version] = {}
         self.versions: List[Version] = []
         self.separations: List[Separation] = []
+        self.objets: Dict[str, Objet] = {}
+        self.ajustements: List[Ajustement] = []
+        self.transformations: List[Ajustement] = []
+        self._objets_anonymes: Dict[int, Objet] = {}
         self._parcourir(arbre.body)
         self._marquer_full()
         self._propager()
@@ -46,6 +97,8 @@ class Lignee:
                 self._affecter([instr.target], instr.value, instr.lineno)
             elif isinstance(instr, ast.AugAssign):
                 self._affecter([instr.target], instr, instr.lineno)
+            elif isinstance(instr, ast.Expr):  # sc.fit(X) sans affectation
+                self._appels(instr.value)
             elif isinstance(instr, ast.For):
                 self._affecter([instr.target], instr.iter, instr.lineno)
                 self._parcourir(instr.body + instr.orelse)
@@ -65,6 +118,8 @@ class Lignee:
         for n in ast.walk(expr):
             if not isinstance(n, ast.Name) or id(n) in fonctions:
                 continue
+            if n.id in self.objets:
+                continue  # un estimateur n'est pas une donnée
             if n.id not in self.courant:
                 if n.id in self.imports.noms or hasattr(builtins, n.id):
                     continue
@@ -81,12 +136,27 @@ class Lignee:
         return v
 
     def _affecter(self, cibles, valeur, ligne):
+        evenements = self._appels(valeur)
+        objet = self._objet_de(valeur)
+        if objet is not None:
+            for cible in cibles:
+                if isinstance(cible, ast.Name):
+                    self.objets[cible.id] = objet
+                    self.courant.pop(cible.id, None)
+            return
+        for cible in cibles:
+            if isinstance(cible, ast.Name):
+                self.objets.pop(cible.id, None)
+        avant = len(self.versions)
         if isinstance(valeur, ast.Call) and self._est_separation(valeur) is not None:
             self._separer(cibles, valeur, ligne)
             return
         parents = self._lire(valeur)
         for cible in cibles:
             self._lier(cible, parents, ligne)
+        for ev in evenements:
+            if ev.appel is valeur:
+                ev.sorties = [v for v in self.versions[avant:] if v.ligne == ligne]
 
     def _lier(self, cible, parents, ligne):
         if isinstance(cible, ast.Name):
@@ -103,6 +173,63 @@ class Lignee:
             if isinstance(base, ast.Name):
                 anciens = self._lire(cible)
                 self._nouvelle(base.id, ligne, anciens + [p for p in parents if p not in anciens])
+
+    # ---------- estimateurs ----------
+
+    def _classe(self, appel):
+        nom, resolu = self.imports.resoudre(appel.func)
+        if nom is None:
+            return None
+        parties = nom.split(".")
+        if resolu and parties[0] not in BIBLIOTHEQUES:
+            return None
+        if not resolu and len(parties) != 1:
+            return None
+        catalogue = CATALOGUE.get(parties[-1])
+        return (nom, catalogue, resolu) if catalogue else None
+
+    def _objet_de(self, expr):
+        if isinstance(expr, ast.Name):
+            return self.objets.get(expr.id)
+        if not isinstance(expr, ast.Call):
+            return None
+        if isinstance(expr.func, ast.Attribute) and expr.func.attr in ("fit", "set_params"):
+            return self._objet_de(expr.func.value)
+        if id(expr) in self._objets_anonymes:
+            return self._objets_anonymes[id(expr)]
+        info = self._classe(expr)
+        if info is None:
+            return None
+        objet = Objet(info[0], info[1], expr.lineno, info[2])
+        self._objets_anonymes[id(expr)] = objet
+        if objet.catalogue == "PIPELINE":
+            for n in ast.walk(expr):
+                if n is expr:
+                    continue
+                interne = self._objet_de(n) if isinstance(n, (ast.Name, ast.Call)) else None
+                if interne is not None:
+                    interne.dans_pipeline = True
+        return objet
+
+    def _appels(self, expr):
+        evenements = []
+        for appel in _appels_internes_dabord(expr):
+            if not isinstance(appel.func, ast.Attribute):
+                continue
+            methode = appel.func.attr
+            if methode not in AJUSTEMENTS | TRANSFORMATIONS:
+                continue
+            objet = self._objet_de(appel.func.value)
+            if objet is None:
+                continue
+            donnees = self._lire(appel.args[0]) if appel.args else []
+            ev = Ajustement(objet, methode, donnees, appel.lineno, appel.col_offset + 1, appel=appel)
+            if methode in AJUSTEMENTS:
+                self.ajustements.append(ev)
+            if methode in TRANSFORMATIONS:
+                self.transformations.append(ev)
+            evenements.append(ev)
+        return evenements
 
     def _est_separation(self, appel):
         nom, resolu = self.imports.resoudre(appel.func)
@@ -163,3 +290,17 @@ class Lignee:
             resultat.append(x)
             a_voir.extend(x.parents)
         return resultat
+
+
+def _appels_internes_dabord(expr):
+    """Les appels de expr dans l'ordre d'évaluation : A().fit(X).transform(X)."""
+    resultat = []
+
+    def visiter(n):
+        for enfant in ast.iter_child_nodes(n):
+            visiter(enfant)
+        if isinstance(n, ast.Call):
+            resultat.append(n)
+
+    visiter(expr)
+    return resultat

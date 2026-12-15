@@ -111,3 +111,80 @@ def test_nom_brut_non_importe():
     l = lignee("a, b = train_test_split(X)\n", entete="")
     assert etiquette(l, "b") == TEST
     assert l.separations[0].resolu is False
+
+# ---------- étape 2 : estimateurs ----------
+
+ENTETE2 = (
+    "from sklearn.model_selection import train_test_split\n"
+    "from sklearn.preprocessing import StandardScaler, TargetEncoder\n"
+    "from sklearn.pipeline import make_pipeline\n"
+    "from sklearn.linear_model import LogisticRegression\n"
+)
+
+
+def test_fit_transform_sur_x():
+    l = lignee("X_s = StandardScaler().fit_transform(X)\n", entete=ENTETE2)
+    (aj,) = l.ajustements
+    assert aj.objet.court == "StandardScaler"
+    assert aj.objet.catalogue == "T_STAT"
+    assert aj.methode == "fit_transform"
+    assert [v.nom for v in aj.donnees] == ["X"]
+    assert [v.nom for v in aj.sorties] == ["X_s"]
+
+
+def test_fit_puis_transform():
+    l = lignee(
+        "sc = StandardScaler()\n"
+        "X_tr, X_te = train_test_split(X)\n"
+        "sc.fit(X_tr)\n"
+        "X_te_s = sc.transform(X_te)\n",
+        entete=ENTETE2,
+    )
+    (aj,) = l.ajustements
+    assert aj.methode == "fit" and aj.donnees[0].etiquette == TRAIN
+    (tr,) = l.transformations
+    assert tr.objet is aj.objet
+    assert etiquette(l, "X_te_s") == TEST
+
+
+def test_objet_ajuste_en_ligne():
+    l = lignee("sc = StandardScaler().fit(X)\nZ = sc.transform(X)\n", entete=ENTETE2)
+    assert l.ajustements[0].objet is l.objets["sc"]
+    assert l.transformations[0].objet is l.objets["sc"]
+
+
+def test_x_reaffecte_par_fit_transform():
+    l = lignee("X = StandardScaler().fit_transform(X)\n", entete=ENTETE2)
+    aj = l.ajustements[0]
+    assert aj.donnees[0] is not aj.sorties[0]
+    assert aj.sorties[0].parents == [aj.donnees[0]]
+
+
+def test_fit_dans_la_separation():
+    l = lignee(
+        "a, b = train_test_split(StandardScaler().fit_transform(X))\n", entete=ENTETE2
+    )
+    assert l.ajustements[0].donnees[0].etiquette == FULL
+
+
+def test_pipeline_marque_les_etapes():
+    l = lignee(
+        "sc = StandardScaler()\n"
+        "pipe = make_pipeline(sc, LogisticRegression())\n"
+        "pipe.fit(X, y)\n",
+        entete=ENTETE2,
+    )
+    assert l.objets["sc"].dans_pipeline
+    assert l.objets["pipe"].catalogue == "PIPELINE"
+    assert [a.objet.catalogue for a in l.ajustements] == ["PIPELINE"]
+
+
+def test_modele_hors_catalogue_ignore():
+    l = lignee("m = LogisticRegression().fit(X, y)\n", entete=ENTETE2)
+    assert l.ajustements == []
+
+
+def test_target_encoder_classe_complete():
+    l = lignee("enc = TargetEncoder().fit(Xc, y)\n", entete=ENTETE2)
+    assert l.objets["enc"].classe == "sklearn.preprocessing.TargetEncoder"
+    assert l.objets["enc"].catalogue == "T_SUP"
