@@ -30,6 +30,7 @@ for _cat, _noms in {
 BIBLIOTHEQUES = ("sklearn", "imblearn", "category_encoders", "keras", "tensorflow")
 AJUSTEMENTS = {"fit", "fit_transform", "fit_resample", "partial_fit", "fit_on_texts", "adapt"}
 TRANSFORMATIONS = {"transform", "fit_transform", "texts_to_sequences"}
+STATISTIQUES = {"mean", "median", "mode", "std", "var", "min", "max", "quantile"}
 
 
 @dataclass(eq=False)
@@ -38,6 +39,7 @@ class Version:
     ligne: int
     parents: List["Version"] = field(default_factory=list)
     etiquette: Optional[str] = None
+    par_nom: bool = False  # étiquette devinée par le nom (X_test) : confiance moyenne
 
 @dataclass(eq=False)
 class Objet:
@@ -111,6 +113,16 @@ class Lignee:
                 for h in instr.handlers:
                     corps += h.body
                 self._parcourir(corps)
+            elif isinstance(instr, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                self._fonction(instr)
+            elif isinstance(instr, ast.ClassDef):
+                self._parcourir(instr.body)
+    def _fonction(self, fonction):
+        """Le corps d'une fonction est analysé à part, avec ses propres variables."""
+        courant, objets = self.courant, self.objets
+        self.courant, self.objets = {}, {}
+        self._parcourir(fonction.body)
+        self.courant, self.objets = courant, objets
 
     def _lire(self, expr):
         fonctions = {id(n.func) for n in ast.walk(expr) if isinstance(n, ast.Call)}
@@ -213,10 +225,19 @@ class Lignee:
 
     def _appels(self, expr):
         evenements = []
+        statistiques = _statistiques_apprises(expr)
         for appel in _appels_internes_dabord(expr):
             if not isinstance(appel.func, ast.Attribute):
                 continue
             methode = appel.func.attr
+            if id(appel) in statistiques:  # df["age"].fillna(df["age"].mean())
+                donnees = self._lire(appel.func.value)
+                if donnees:
+                    objet = Objet("pandas." + methode, "T_STAT", appel.lineno, True)
+                    ev = Ajustement(objet, methode, donnees, appel.lineno, appel.col_offset + 1, appel=appel)
+                    self.ajustements.append(ev)
+                    evenements.append(ev)
+                continue
             if methode not in AJUSTEMENTS | TRANSFORMATIONS:
                 continue
             objet = self._objet_de(appel.func.value)
@@ -271,14 +292,21 @@ class Lignee:
             a_voir.extend(v.parents)
 
     def _propager(self):
+        """Hérite de l'étiquette des parents ; sans séparation visible, devine par le nom."""
+        par_nom = not self.separations
         for v in self.versions:
             if v.etiquette is not None:
                 continue
-            etiquettes = {p.etiquette for p in v.parents if p.etiquette is not None}
+            parents = [p for p in v.parents if p.etiquette is not None]
+            etiquettes = {p.etiquette for p in parents}
             if len(etiquettes) == 1:
                 v.etiquette = etiquettes.pop()
+                v.par_nom = any(p.par_nom for p in parents)
             elif len(etiquettes) > 1:
                 v.etiquette = FULL
+            elif par_nom:
+                v.etiquette = _etiquette_par_nom(v.nom)
+                v.par_nom = v.etiquette is not None
 
     def ancetres(self, v):
         resultat, a_voir, vues = [], [v], set()
@@ -304,3 +332,39 @@ def _appels_internes_dabord(expr):
 
     visiter(expr)
     return resultat
+
+def _etiquette_par_nom(nom):
+    """X_test, test_df, df_holdout -> TEST ; X_train, train -> TRAIN."""
+    segments = nom.lower().split("_")
+    if "test" in segments or "holdout" in segments:
+        return TEST
+    if "train" in segments:
+        return TRAIN
+    return None
+
+
+def _est_statistique(n):
+    return (
+        isinstance(n, ast.Call)
+        and isinstance(n.func, ast.Attribute)
+        and n.func.attr in STATISTIQUES
+    )
+
+
+def _lit_une_variable(n):
+    return any(isinstance(x, ast.Name) for x in ast.walk(n))
+
+
+def _statistiques_apprises(expr):
+    """X.mean(), X.std()... utilisés pour transformer des données (fillna, (X - X.mean()) / X.std()).
+    print(X.mean()) ou X.max() - 1 ne sont pas retenus."""
+    retenus = set()
+    for n in ast.walk(expr):
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "fillna":
+            for arg in list(n.args) + [kw.value for kw in n.keywords]:
+                retenus.update(id(x) for x in ast.walk(arg) if _est_statistique(x))
+        elif isinstance(n, ast.BinOp):
+            for cote, autre in ((n.left, n.right), (n.right, n.left)):
+                if _est_statistique(cote) and _lit_une_variable(autre):
+                    retenus.add(id(cote))
+    return retenus

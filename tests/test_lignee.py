@@ -188,3 +188,69 @@ def test_target_encoder_classe_complete():
     l = lignee("enc = TargetEncoder().fit(Xc, y)\n", entete=ENTETE2)
     assert l.objets["enc"].classe == "sklearn.preprocessing.TargetEncoder"
     assert l.objets["enc"].catalogue == "T_SUP"
+
+# ---------- étape 3 : fonctions, notebooks, nom, pandas ----------
+
+import json
+
+from ml_linter.source import charger
+
+
+def test_fonction_analysee_a_part():
+    l = lignee(
+        "def preparer(X):\n"
+        "    X_tr, X_te = train_test_split(X)\n"
+        "    return X_tr\n"
+        "X_te = charger()\n"
+    )
+    assert etiquette(l, "X_te") is None
+    assert len(l.separations) == 1
+
+
+def test_repli_par_le_nom():
+    l = lignee("X_test = pd.read_csv('t.csv')\ndf_train = pd.read_csv('a.csv')\n")
+    assert etiquette(l, "X_test") == TEST and l.courant["X_test"].par_nom
+    assert etiquette(l, "df_train") == TRAIN
+
+
+def test_la_lignee_l_emporte_sur_le_nom():
+    l = lignee("X_train = pd.read_csv('a.csv')\nX_test = X_train.copy()\n")
+    assert etiquette(l, "X_test") == TRAIN
+
+
+def test_pas_de_repli_si_separation_visible():
+    l = lignee("a, b = train_test_split(X)\nX_test = pd.read_csv('t.csv')\n")
+    assert etiquette(l, "X_test") is None
+
+
+def test_statistiques_pandas():
+    l = lignee(
+        "df['age'] = df['age'].fillna(df['age'].mean())\n"
+        "X = (X - X.mean()) / X.std()\n"
+        "print(df.mean())\n"
+        "z = df.max() - 1\n"
+        "df['b'] = df['b'].fillna(0)\n"
+    )
+    assert [(a.methode, a.ligne) for a in l.ajustements] == [("mean", 2), ("mean", 3), ("std", 3)]
+    assert l.ajustements[0].objet.classe == "pandas.mean"
+
+
+def test_notebook_cellules_dans_l_ordre(tmp_path):
+    cellules = [
+        "from sklearn.model_selection import train_test_split",
+        "X_s = X.copy()",
+        "X_tr, X_te = train_test_split(X_s)",
+    ]
+    nb = {
+        "cells": [{"cell_type": "code", "metadata": {}, "source": c, "outputs": []} for c in cellules],
+        "metadata": {},
+        "nbformat": 4,
+        "nbformat_minor": 5,
+    }
+    chemin = tmp_path / "nb.ipynb"
+    chemin.write_text(json.dumps(nb), encoding="utf-8")
+    source = charger(chemin)
+    l = Lignee(source.arbre, TableImports(source.arbre))
+    assert etiquette(l, "X") == FULL
+    assert etiquette(l, "X_te") == TEST
+    assert source.localiser(l.separations[0].ligne)[0] == 3
