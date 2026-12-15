@@ -3,11 +3,13 @@ import ast
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable, List, Set
+from functools import cached_property
 
 from .diagnostic import Diagnostic
 from .rules import REGLES, Regle
 from .source import Source, charger
 from .imports import TableImports
+from .lignee import Lignee
 
 @dataclass
 class Contexte:
@@ -18,6 +20,10 @@ class Contexte:
     @property
     def arbre(self) -> ast.Module:
         return self.source.arbre
+    @cached_property
+    def lignee(self):
+        """Suivi des données, construit une seule fois et partagé par les règles."""
+        return Lignee(self.source.arbre, self.imports)
 
 
 @dataclass

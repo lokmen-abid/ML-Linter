@@ -12,6 +12,13 @@ TEXTES = {
         "sortie.gravite": "severity", "sortie.confiance": "confidence",
         "sortie.correction": "Fix:", "sortie.total": "{n} problem(s) found.",
         "haute": "high", "moyenne": "medium", "basse": "low",
+        "ML001.message": "{classe} is fitted on {donnees} with {methode}() ({lieu}) before train_test_split ({separation}).",
+        "ML001.message_pandas": "{stat} is computed on the full data ({lieu}) before train_test_split ({separation}).",
+        "ML001.ligne": "line {ligne}",
+        "ML001.cellule": "cell {cellule}, line {ligne}",
+        "ML001.why_stat": "Test-set statistics influence training: the score is slightly optimistic.",
+        "ML001.why_sup": "The target of test rows leaks into the features: the score can be heavily inflated.",
+        "ML001.fix": "split first, then fit on the training set only, or use a Pipeline.",
     },
     "fr": {
         "ML004.message": "{nom} est appelé {detail}.",
@@ -24,6 +31,13 @@ TEXTES = {
         "sortie.gravite": "gravité", "sortie.confiance": "confiance",
         "sortie.correction": "Correction :", "sortie.total": "{n} problème(s) trouvé(s).",
         "haute": "haute", "moyenne": "moyenne", "basse": "basse",
+        "ML001.message": "{classe} est ajusté sur {donnees} avec {methode}() ({lieu}) avant train_test_split ({separation}).",
+        "ML001.message_pandas": "{stat} est calculé sur toutes les données ({lieu}) avant train_test_split ({separation}).",
+        "ML001.ligne": "ligne {ligne}",
+        "ML001.cellule": "cellule {cellule}, ligne {ligne}",
+        "ML001.why_stat": "Les statistiques du jeu de test influencent l'entraînement : le score est un peu optimiste.",
+        "ML001.why_sup": "La cible des lignes de test fuit dans les variables : le score peut être fortement gonflé.",
+        "ML001.fix": "séparer d'abord, puis ajuster sur le jeu d'entraînement seulement, ou utiliser un Pipeline.",
     },
 }
 

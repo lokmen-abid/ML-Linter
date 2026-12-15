@@ -20,3 +20,11 @@ class Diagnostic:
 
     def to_dict(self) -> dict:
         return asdict(self)
+
+NIVEAUX_CONFIANCE = ("haute", "moyenne", "basse")
+
+
+def abaisser(confiance):
+    """Baisse la confiance d'un cran : haute -> moyenne -> basse."""
+    i = NIVEAUX_CONFIANCE.index(confiance)
+    return NIVEAUX_CONFIANCE[min(i + 1, len(NIVEAUX_CONFIANCE) - 1)]
