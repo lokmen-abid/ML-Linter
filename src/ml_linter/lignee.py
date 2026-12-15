@@ -31,6 +31,8 @@ BIBLIOTHEQUES = ("sklearn", "imblearn", "category_encoders", "keras", "tensorflo
 AJUSTEMENTS = {"fit", "fit_transform", "fit_resample", "partial_fit", "fit_on_texts", "adapt"}
 TRANSFORMATIONS = {"transform", "fit_transform", "texts_to_sequences"}
 STATISTIQUES = {"mean", "median", "mode", "std", "var", "min", "max", "quantile"}
+CORRELATIONS = {"corr", "corrwith"}
+FONCTIONS_SELECTION = {"f_classif", "f_regression", "chi2", "mutual_info_classif", "mutual_info_regression"}
 
 
 @dataclass(eq=False)
@@ -167,7 +169,7 @@ class Lignee:
         for cible in cibles:
             self._lier(cible, parents, ligne)
         for ev in evenements:
-            if ev.appel is valeur:
+            if ev.appel is valeur or ev.methode in CORRELATIONS | FONCTIONS_SELECTION:
                 ev.sorties = [v for v in self.versions[avant:] if v.ligne == ligne]
 
     def _lier(self, cible, parents, ligne):
@@ -200,6 +202,17 @@ class Lignee:
         catalogue = CATALOGUE.get(parties[-1])
         return (nom, catalogue, resolu) if catalogue else None
 
+    def _fonction_selection(self, appel):
+        """(nom complet, résolu) si appel est f_classif(...), chi2(...)..., sinon None."""
+        nom, resolu = self.imports.resoudre(appel.func)
+        if nom is None or nom.split(".")[-1] not in FONCTIONS_SELECTION:
+            return None
+        if resolu and not nom.startswith("sklearn."):
+            return None
+        if not resolu and "." in nom:
+            return None
+        return nom, resolu
+
     def _objet_de(self, expr):
         if isinstance(expr, ast.Name):
             return self.objets.get(expr.id)
@@ -227,6 +240,14 @@ class Lignee:
         evenements = []
         statistiques = _statistiques_apprises(expr)
         for appel in _appels_internes_dabord(expr):
+            selection = self._fonction_selection(appel)
+            if selection is not None:  # scores, p = f_classif(X, y)
+                donnees = self._lire(appel.args[0]) if appel.args else []
+                objet = Objet(selection[0], "T_SEL", appel.lineno, selection[1])
+                ev = Ajustement(objet, objet.court, donnees, appel.lineno, appel.col_offset + 1, appel=appel)
+                self.ajustements.append(ev)
+                evenements.append(ev)
+                continue
             if not isinstance(appel.func, ast.Attribute):
                 continue
             methode = appel.func.attr
@@ -234,6 +255,14 @@ class Lignee:
                 donnees = self._lire(appel.func.value)
                 if donnees:
                     objet = Objet("pandas." + methode, "T_STAT", appel.lineno, True)
+                    ev = Ajustement(objet, methode, donnees, appel.lineno, appel.col_offset + 1, appel=appel)
+                    self.ajustements.append(ev)
+                    evenements.append(ev)
+                continue
+            if methode in CORRELATIONS and self._objet_de(appel.func.value) is None:
+                donnees = self._lire(appel.func.value)  # corr = df.corr()["target"]
+                if donnees:
+                    objet = Objet("pandas." + methode, "T_SEL", appel.lineno, True)
                     ev = Ajustement(objet, methode, donnees, appel.lineno, appel.col_offset + 1, appel=appel)
                     self.ajustements.append(ev)
                     evenements.append(ev)
@@ -307,6 +336,20 @@ class Lignee:
             elif par_nom:
                 v.etiquette = _etiquette_par_nom(v.nom)
                 v.par_nom = v.etiquette is not None
+    def separation_suivante(self, ligne, suivies):
+        """Premier train_test_split, à partir de `ligne`, qui reçoit une des versions
+        `suivies` ou une version qui en dérive. None s'il n'y en a pas."""
+        if not hasattr(self, "_ancetres_separations"):
+            self._ancetres_separations = []
+            for s in self.separations:
+                ids = set()
+                for v in s.entrees:
+                    ids.update(id(a) for a in self.ancetres(v))
+                self._ancetres_separations.append((s, ids))
+        for s, ids in self._ancetres_separations:
+            if s.ligne >= ligne and any(id(v) in ids for v in suivies):
+                return s
+        return None
 
     def ancetres(self, v):
         resultat, a_voir, vues = [], [v], set()
