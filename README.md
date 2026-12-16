@@ -47,17 +47,17 @@ Exit code is `1` when problems are found, `0` otherwise, ready for CI.
 
 ## Rules
 
-| Code  | Problem                                           | Status |
-|-------|---------------------------------------------------|--------|
-| ML001 | Preprocessing fitted before train_test_split (data leakage) | ✅ |
+| Code  | Problem                                           | Status  |
+|-------|---------------------------------------------------|---------|
+| ML001 | Preprocessing fitted before train_test_split (data leakage) | ✅       |
 | ML002 | Model or transformer fitted on the test set       | 🚧 soon |
 | ML003 | Test set used during training                     | 🚧 soon |
-| ML004 | Random split or search without `random_state`     | ✅ |
-| ML005 | Feature selection before the split                | 🚧 soon |
+| ML004 | Random split or search without `random_state`     | ✅       |
+| ML005 | Feature selection before the split                | ✅ |
 | ML006 | Model evaluated on its training data              | 🚧 soon |
 | ML007 | Text vectorizer fitted before the split           | 🚧 soon |
-| ML008 | Oversampling (SMOTE…) before the split            | 🚧 soon |
-| ML009 | Hyperparameters tuned on the test score           | 🚧 soon |
+| ML008 | Oversampling (SMOTE…) before the split            | ✅       |
+| ML009 | Hyperparameters tuned on the test score           | ✅       |
 
 Every rule is backed by a reproducible experiment showing how much the bug inflates the score.
 
