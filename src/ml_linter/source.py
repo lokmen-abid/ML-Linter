@@ -61,7 +61,7 @@ def charger_ipynb(chemin: Path) -> Source:
     src = Source(str(chemin), ast.Module(body=[], type_ignores=[]))
     try:
         nb = json.loads(chemin.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, UnicodeDecodeError) as e:
+    except (json.JSONDecodeError, UnicodeDecodeError, OSError) as e:
         src.erreurs.append(f"notebook illisible : {e}")
         return src
     decalage = 0
@@ -86,8 +86,24 @@ def charger_ipynb(chemin: Path) -> Source:
     return src
 
 
+def charger_py(chemin: Path) -> Source:
+    src = Source(str(chemin), ast.Module(body=[], type_ignores=[]))
+    try:
+        code = chemin.read_text(encoding="utf-8")
+    except (UnicodeDecodeError, OSError) as e:
+        src.erreurs.append(f"fichier illisible : {e}")
+        return src
+    try:
+        src.arbre = ast.parse(code, str(chemin))
+    except SyntaxError as e:
+        src.erreurs.append(f"erreur de syntaxe ligne {e.lineno} : {e.msg}")
+        return src
+    _lire_noqa(code, 0, src.noqa)
+    return src
+
 def charger(chemin: Path) -> Source:
     return charger_ipynb(chemin) if chemin.suffix == ".ipynb" else charger_py(chemin)
+
 
 def _parser(code: str, nom: str = "<cellule>") -> ast.Module:
     with warnings.catch_warnings():
