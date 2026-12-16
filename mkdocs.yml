@@ -1,0 +1,48 @@
+site_name: ML-Linter
+site_description: >-
+  ML-Linter catches data leakage in scikit-learn code: preprocessing, feature
+  selection or SMOTE before train_test_split, tuning on the test set, missing seeds.
+  A static linter for Python scripts and Jupyter notebooks.
+site_url: https://lokmen-abid.github.io/ML-Linter/
+repo_url: https://github.com/lokmen-abid/ML-Linter
+repo_name: lokmen-abid/ML-Linter
+edit_uri: edit/main/docs/
+copyright: MIT License
+
+theme:
+  name: material
+  language: en
+  features:
+    - navigation.sections
+    - navigation.footer
+    - content.code.copy
+    - search.suggest
+  palette:
+    - scheme: default
+      primary: indigo
+      toggle:
+        icon: material/weather-night
+        name: Dark mode
+    - scheme: slate
+      primary: indigo
+      toggle:
+        icon: material/weather-sunny
+        name: Light mode
+
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences
+
+nav:
+  - Home: index.md
+  - Usage: usage.md
+  - Rules:
+      - ML001 Preprocessing before the split: rules/ml001.md
+      - ML004 Missing random seed: rules/ml004.md
+      - ML005 Feature selection before the split: rules/ml005.md
+      - ML008 Resampling before the split: rules/ml008.md
+      - ML009 Tuning on the test set: rules/ml009.md
