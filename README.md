@@ -1,5 +1,9 @@
 # ml-linter
 [![tests](https://github.com/lokmen-abid/ML-Linter/actions/workflows/tests.yml/badge.svg)](https://github.com/lokmen-abid/ML-Linter/actions/workflows/tests.yml)
+[![PyPI](https://img.shields.io/pypi/v/ml-linter)](https://pypi.org/project/ml-linter/)
+[![Python](https://img.shields.io/pypi/pyversions/ml-linter)](https://pypi.org/project/ml-linter/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/lokmen-abid/ML-Linter/blob/main/LICENSE)
+
 
 📖 Documentation: https://lokmen-abid.github.io/ML-Linter/
 
@@ -14,7 +18,8 @@ scaler = StandardScaler().fit(X)          # fitted on ALL the data
 X_train, X_test = train_test_split(X)     # split happens too late → leakage
 ```
 
-> ⚠️ Early stage: 2 rules available (data leakage, missing seeds), 7 more coming. Feedback and stars welcome!
+> ⚠️ Early stage: 5 rules available (preprocessing, feature selection and resampling before the split, 
+tuning on the test set, missing seeds), 4 more coming. Feedback and stars welcome!
 
 ## Install
 
@@ -61,7 +66,10 @@ Exit code is `1` when problems are found, `0` otherwise, ready for CI.
 | ML008 | Oversampling (SMOTE…) before the split            | ✅       |
 | ML009 | Hyperparameters tuned on the test score           | ✅       |
 
-Every rule is backed by a reproducible experiment showing how much the bug inflates the score.
+Every rule is backed by a reproducible experiment showing how much the bug inflates the score
+([experiments/experiments_article.py](experiments/experiments_article.py)). 
+Full rule pages: [documentation](https://lokmen-abid.github.io/ML-Linter/).
+
 
 ## Options
 
@@ -85,8 +93,8 @@ X_tr, X_te = train_test_split(X)  # noqa: ML004
 
 ```yaml
 repos:
-  - repo: https://github.com/lokmen-abid/ml-linter
-    rev: v0.2.0
+  - repo: https://github.com/lokmen-abid/ML-Linter
+    rev: v0.3.1
     hooks:
       - id: ml-linter
 ```
@@ -100,6 +108,9 @@ It never runs, imports or evaluates the files it checks.
 
 Ideas for new rules, false positives, or notebooks where the linter got it wrong:
 please [open an issue](https://github.com/lokmen-abid/ml-linter/issues).
+
+📖 Documentation :
+📝 Article: [Five silent bugs that inflate your ML scores] https://lokmenabid.medium.com/five-silent-bugs-that-inflate-your-ml-scores-9fa9b334942f
 
 ## License
 
