@@ -33,7 +33,10 @@ TRANSFORMATIONS = {"transform", "fit_transform", "texts_to_sequences"}
 STATISTIQUES = {"mean", "median", "mode", "std", "var", "min", "max", "quantile"}
 CORRELATIONS = {"corr", "corrwith"}
 FONCTIONS_SELECTION = {"f_classif", "f_regression", "chi2", "mutual_info_classif", "mutual_info_regression"}
-
+# Validation croisée (ML008, ML003) : sklearn.model_selection
+VALIDATIONS = {"cross_val_score", "cross_validate", "cross_val_predict", "learning_curve", "validation_curve"}
+# Événements dont le résultat est suivi via l'affectation entière : corr = df.corr()["t"].abs()
+SORTIES_PAR_AFFECTATION = CORRELATIONS | FONCTIONS_SELECTION | {"resample"}
 
 @dataclass(eq=False)
 class Version:
@@ -74,9 +77,10 @@ class Ajustement:
 class Separation:
     ligne: int
     colonne: int
-    entrees: List[Version]
+    entrees: List[Version]  # versions lues dans les arguments
     sorties: List[Version]
-    resolu: bool  # False : train_test_split non importé
+    resolu: bool  # False : train_test_split non importé (confiance abaissée)
+    fonction: str = "train_test_split"  # ou cross_val_score... pour une validation
 
 
 class Lignee:
@@ -85,6 +89,7 @@ class Lignee:
         self.courant: Dict[str, Version] = {}
         self.versions: List[Version] = []
         self.separations: List[Separation] = []
+        self.validations = []
         self.objets: Dict[str, Objet] = {}
         self.ajustements: List[Ajustement] = []
         self.transformations: List[Ajustement] = []
@@ -169,7 +174,7 @@ class Lignee:
         for cible in cibles:
             self._lier(cible, parents, ligne)
         for ev in evenements:
-            if ev.appel is valeur or ev.methode in CORRELATIONS | FONCTIONS_SELECTION:
+            if ev.appel is valeur or ev.methode in SORTIES_PAR_AFFECTATION:
                 ev.sorties = [v for v in self.versions[avant:] if v.ligne == ligne]
 
     def _lier(self, cible, parents, ligne):
@@ -202,16 +207,6 @@ class Lignee:
         catalogue = CATALOGUE.get(parties[-1])
         return (nom, catalogue, resolu) if catalogue else None
 
-    def _fonction_selection(self, appel):
-        """(nom complet, résolu) si appel est f_classif(...), chi2(...)..., sinon None."""
-        nom, resolu = self.imports.resoudre(appel.func)
-        if nom is None or nom.split(".")[-1] not in FONCTIONS_SELECTION:
-            return None
-        if resolu and not nom.startswith("sklearn."):
-            return None
-        if not resolu and "." in nom:
-            return None
-        return nom, resolu
 
     def _objet_de(self, expr):
         if isinstance(expr, ast.Name):
@@ -237,49 +232,69 @@ class Lignee:
         return objet
 
     def _appels(self, expr):
+        """Enregistre les événements de expr (fit, transform, statistiques, sélection,
+        rééchantillonnage, validation croisée), les appels les plus internes d'abord."""
         evenements = []
         statistiques = _statistiques_apprises(expr)
         for appel in _appels_internes_dabord(expr):
-            selection = self._fonction_selection(appel)
-            if selection is not None:  # scores, p = f_classif(X, y)
-                donnees = self._lire(appel.args[0]) if appel.args else []
-                objet = Objet(selection[0], "T_SEL", appel.lineno, selection[1])
-                ev = Ajustement(objet, objet.court, donnees, appel.lineno, appel.col_offset + 1, appel=appel)
+            ev = self._appel_de_fonction(appel)
+            if ev is None:
+                ev = self._appel_de_methode(appel, statistiques)
+            if ev is None:
+                continue
+            if ev.methode not in TRANSFORMATIONS or ev.methode in AJUSTEMENTS:
                 self.ajustements.append(ev)
-                evenements.append(ev)
-                continue
-            if not isinstance(appel.func, ast.Attribute):
-                continue
-            methode = appel.func.attr
-            if id(appel) in statistiques:  # df["age"].fillna(df["age"].mean())
-                donnees = self._lire(appel.func.value)
-                if donnees:
-                    objet = Objet("pandas." + methode, "T_STAT", appel.lineno, True)
-                    ev = Ajustement(objet, methode, donnees, appel.lineno, appel.col_offset + 1, appel=appel)
-                    self.ajustements.append(ev)
-                    evenements.append(ev)
-                continue
-            if methode in CORRELATIONS and self._objet_de(appel.func.value) is None:
-                donnees = self._lire(appel.func.value)  # corr = df.corr()["target"]
-                if donnees:
-                    objet = Objet("pandas." + methode, "T_SEL", appel.lineno, True)
-                    ev = Ajustement(objet, methode, donnees, appel.lineno, appel.col_offset + 1, appel=appel)
-                    self.ajustements.append(ev)
-                    evenements.append(ev)
-                continue
-            if methode not in AJUSTEMENTS | TRANSFORMATIONS:
-                continue
-            objet = self._objet_de(appel.func.value)
-            if objet is None:
-                continue
-            donnees = self._lire(appel.args[0]) if appel.args else []
-            ev = Ajustement(objet, methode, donnees, appel.lineno, appel.col_offset + 1, appel=appel)
-            if methode in AJUSTEMENTS:
-                self.ajustements.append(ev)
-            if methode in TRANSFORMATIONS:
+            if ev.methode in TRANSFORMATIONS:
                 self.transformations.append(ev)
             evenements.append(ev)
         return evenements
+
+    def _appel_de_fonction(self, appel):
+        """f_classif(X, y), resample(B, ...) -> Ajustement ; cross_val_score(m, X, y) -> validation."""
+        nom, resolu = self.imports.resoudre(appel.func)
+        if nom is None:
+            return None
+        parties = nom.split(".")
+        if resolu and parties[0] != "sklearn":
+            return None
+        if not resolu and len(parties) != 1:
+            return None
+        court = parties[-1]
+        if court in VALIDATIONS:
+            arguments = list(appel.args[1:]) + [kw.value for kw in appel.keywords]
+            entrees = [v for a in arguments for v in self._lire(a)]
+            self.validations.append(Separation(appel.lineno, appel.col_offset + 1, entrees, [], resolu, court))
+            return None
+        if court in FONCTIONS_SELECTION:
+            catalogue = "T_SEL"
+        elif court == "resample":
+            catalogue = "T_RES"
+        else:
+            return None
+        donnees = self._lire(appel.args[0]) if appel.args else []
+        objet = Objet(nom, catalogue, appel.lineno, resolu)
+        return Ajustement(objet, court, donnees, appel.lineno, appel.col_offset + 1, appel=appel)
+
+    def _appel_de_methode(self, appel, statistiques):
+        """X.mean() (dans fillna / opération), df.corr(), sc.fit(...), sc.transform(...)."""
+        if not isinstance(appel.func, ast.Attribute):
+            return None
+        methode = appel.func.attr
+        base = appel.func.value
+        if id(appel) in statistiques or (methode in CORRELATIONS and self._objet_de(base) is None):
+            donnees = self._lire(base)  # df["age"].mean(), df.corr()
+            if not donnees:
+                return None
+            catalogue = "T_SEL" if methode in CORRELATIONS else "T_STAT"
+            objet = Objet("pandas." + methode, catalogue, appel.lineno, True)
+        elif methode in AJUSTEMENTS | TRANSFORMATIONS:
+            objet = self._objet_de(base)
+            if objet is None:
+                return None
+            donnees = self._lire(appel.args[0]) if appel.args else []
+        else:
+            return None
+        return Ajustement(objet, methode, donnees, appel.lineno, appel.col_offset + 1, appel=appel)
 
     def _est_separation(self, appel):
         nom, resolu = self.imports.resoudre(appel.func)
@@ -336,17 +351,21 @@ class Lignee:
             elif par_nom:
                 v.etiquette = _etiquette_par_nom(v.nom)
                 v.par_nom = v.etiquette is not None
-    def separation_suivante(self, ligne, suivies):
-        """Premier train_test_split, à partir de `ligne`, qui reçoit une des versions
-        `suivies` ou une version qui en dérive. None s'il n'y en a pas."""
-        if not hasattr(self, "_ancetres_separations"):
-            self._ancetres_separations = []
-            for s in self.separations:
+    def separation_suivante(self, ligne, suivies, validations=False):
+        """Premier train_test_split (ou, si validations=True, première validation croisée)
+        à partir de `ligne` qui reçoit une des versions `suivies` ou une version qui en dérive.
+        None s'il n'y en a pas."""
+        if not hasattr(self, "_ancetres_evenements"):
+            self._ancetres_evenements = []
+            for s in self.separations + self.validations:
                 ids = set()
                 for v in s.entrees:
                     ids.update(id(a) for a in self.ancetres(v))
-                self._ancetres_separations.append((s, ids))
-        for s, ids in self._ancetres_separations:
+                self._ancetres_evenements.append((s, ids))
+            self._ancetres_evenements.sort(key=lambda c: c[0].ligne)
+        for s, ids in self._ancetres_evenements:
+            if s.fonction != "train_test_split" and not validations:
+                continue
             if s.ligne >= ligne and any(id(v) in ids for v in suivies):
                 return s
         return None

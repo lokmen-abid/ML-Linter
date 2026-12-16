@@ -23,6 +23,9 @@ TEXTES = {
         "ML005.message_colonnes": "Columns are chosen from {calcul} on the full data ({lieu}) before train_test_split ({separation}).",
         "ML005.why": "Features are chosen by looking at the test set: on pure noise, accuracy can jump from 0.5 to 0.8.",
         "ML005.fix": "select features after the split, on the training set only, or inside a Pipeline.",
+        "ML008.message": "{classe} creates samples from the full data {donnees} ({lieu}) before {fonction} ({separation}).",
+        "ML008.why": "Synthetic or duplicated test rows are built from training rows: the score becomes almost perfect.",
+        "ML008.fix": "split first and resample the training set only, or use imblearn.pipeline.make_pipeline.",
     },
     "fr": {
         "ML004.message": "{nom} est appelé {detail}.",
@@ -46,6 +49,9 @@ TEXTES = {
         "ML005.message_colonnes": "Les colonnes sont choisies à partir de {calcul} sur toutes les données ({lieu}) avant train_test_split ({separation}).",
         "ML005.why": "Les variables sont choisies en regardant le jeu de test : sur des données sans signal, le score peut passer de 0,5 à 0,8.",
         "ML005.fix": "sélectionner après la séparation, sur le jeu d'entraînement seulement, ou dans un Pipeline.",
+        "ML008.message": "{classe} crée des exemples à partir de toutes les données {donnees} ({lieu}) avant {fonction} ({separation}).",
+        "ML008.why": "Des exemples du test sont fabriqués ou copiés à partir de l'entraînement : le score devient presque parfait.",
+        "ML008.fix": "séparer d'abord et rééchantillonner le jeu d'entraînement seulement, ou utiliser imblearn.pipeline.make_pipeline.",
     },
 }
 
