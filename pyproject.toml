@@ -5,7 +5,24 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "ml-linter"
 version = "0.3.0"
-description = "Static linter for ML notebooks and scripts that catches silent bugs like data leakage."
+description = "Static linter that catches data leakage and evaluation bugs in scikit-learn notebooks and scripts."
+keywords = [
+    "data leakage", "linter", "machine learning", "scikit-learn", "sklearn",
+    "jupyter", "notebook", "static analysis", "train test split", "pandas",
+    "imbalanced-learn", "smote", "mlops", "code quality",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Framework :: Jupyter",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Software Development :: Quality Assurance",
+]
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
@@ -16,6 +33,13 @@ dev = ["pytest>=8"]
 
 [project.scripts]
 ml-linter = "ml_linter.cli:main"
+
+[project.urls]
+Homepage = "https://lokmen-abid.github.io/ML-Linter/"
+Documentation = "https://lokmen-abid.github.io/ML-Linter/"
+Repository = "https://github.com/lokmen-abid/ML-Linter"
+Issues = "https://github.com/lokmen-abid/ML-Linter/issues"
+Changelog = "https://github.com/lokmen-abid/ML-Linter/releases"
 
 [tool.setuptools.packages.find]
 where = ["src"]

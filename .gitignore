@@ -1,6 +1,7 @@
 # Environnement
 .venv/
 venv/
+.venv-exp/
 
 # Python
 __pycache__/
