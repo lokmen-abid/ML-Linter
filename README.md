@@ -1,5 +1,6 @@
 # ml-linter
 [![tests](https://github.com/lokmen-abid/ML-Linter/actions/workflows/tests.yml/badge.svg)](https://github.com/lokmen-abid/ML-Linter/actions/workflows/tests.yml)
+📖 Documentation: https://lokmen-abid.github.io/ML-Linter/
 
 **Catch the silent bugs that make your ML results look better than they are.**
 
