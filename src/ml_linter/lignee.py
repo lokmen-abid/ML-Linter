@@ -90,6 +90,7 @@ class Lignee:
         self.versions: List[Version] = []
         self.separations: List[Separation] = []
         self.validations = []
+        self.lectures = {}
         self.objets: Dict[str, Objet] = {}
         self.ajustements: List[Ajustement] = []
         self.transformations: List[Ajustement] = []
@@ -108,6 +109,7 @@ class Lignee:
                 self._affecter([instr.target], instr, instr.lineno)
             elif isinstance(instr, ast.Expr):  # sc.fit(X) sans affectation
                 self._appels(instr.value)
+                self._lire(instr.value)  # scores.append(m.score(X_te, y_te)) : lectures
             elif isinstance(instr, ast.For):
                 self._affecter([instr.target], instr.iter, instr.lineno)
                 self._parcourir(instr.body + instr.orelse)
@@ -144,6 +146,7 @@ class Lignee:
                     continue
                 self._nouvelle(n.id, n.lineno, [])
             v = self.courant[n.id]
+            self.lectures[id(n)] = v
             if v not in lues:
                 lues.append(v)
         return lues

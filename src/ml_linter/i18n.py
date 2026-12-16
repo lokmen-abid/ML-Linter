@@ -26,6 +26,10 @@ TEXTES = {
         "ML008.message": "{classe} creates samples from the full data {donnees} ({lieu}) before {fonction} ({separation}).",
         "ML008.why": "Synthetic or duplicated test rows are built from training rows: the score becomes almost perfect.",
         "ML008.fix": "split first and resample the training set only, or use imblearn.pipeline.make_pipeline.",
+        "ML009.message": "The loop ({boucle}) chooses {parametre} using the score on {donnees} ({lieu}).",
+        "ML009.message_modele": "The loop ({boucle}) chooses the best model using the score on {donnees} ({lieu}).",
+        "ML009.why": "The test set is used to tune the model: the final score will be too optimistic.",
+        "ML009.fix": "tune with GridSearchCV (or a validation set) on the training data, then evaluate once on the test set.",
     },
     "fr": {
         "ML004.message": "{nom} est appelé {detail}.",
@@ -52,6 +56,10 @@ TEXTES = {
         "ML008.message": "{classe} crée des exemples à partir de toutes les données {donnees} ({lieu}) avant {fonction} ({separation}).",
         "ML008.why": "Des exemples du test sont fabriqués ou copiés à partir de l'entraînement : le score devient presque parfait.",
         "ML008.fix": "séparer d'abord et rééchantillonner le jeu d'entraînement seulement, ou utiliser imblearn.pipeline.make_pipeline.",
+        "ML009.message": "La boucle ({boucle}) choisit {parametre} selon le score sur {donnees} ({lieu}).",
+        "ML009.message_modele": "La boucle ({boucle}) choisit le meilleur modèle selon le score sur {donnees} ({lieu}).",
+        "ML009.why": "Le jeu de test sert à régler le modèle : le score final sera trop optimiste.",
+        "ML009.fix": "régler avec GridSearchCV (ou un jeu de validation) sur l'entraînement, puis évaluer une seule fois sur le test.",
     },
 }
 

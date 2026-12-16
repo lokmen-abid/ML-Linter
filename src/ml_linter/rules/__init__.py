@@ -3,6 +3,6 @@ from .ml004 import ML004
 from .ml001 import ML001
 from .ml005 import ML005
 from .ml008 import ML008
+from .ml009 import ML009
 
-
-REGLES: list[Regle] = [ML004(), ML001(), ML005(), ML008()]
+REGLES: list[Regle] = [ML004(), ML001(), ML005(), ML008(), ML009()]
