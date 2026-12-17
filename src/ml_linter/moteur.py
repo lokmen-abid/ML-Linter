@@ -69,8 +69,10 @@ def lister_fichiers(chemins: Iterable[str]) -> List[Path]:
         p = Path(c)
         if p.is_dir():
             for f in sorted(p.rglob("*")):
+                # parties sous le dossier donné seulement : « ../projet » ne doit pas tout exclure
                 if f.suffix in (".py", ".ipynb") and not any(
-                    part.startswith(".") or part in ("venv", "__pycache__") for part in f.parts
+                        part.startswith(".") or part in ("venv", "__pycache__")
+                        for part in f.relative_to(p).parts
                 ):
                     fichiers.append(f)
         elif p.suffix in (".py", ".ipynb"):

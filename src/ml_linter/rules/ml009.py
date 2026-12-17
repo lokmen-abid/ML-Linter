@@ -4,8 +4,12 @@ Trois conditions dans une même boucle (for ou compréhension) :
 1. un modèle est construit / configuré avec la variable de boucle (Model(k=v), m.set_params(k=v)),
    ou la variable de boucle est elle-même le modèle (for name, m in models.items()) ;
 2. il est évalué sur une donnée TEST (m.score(X_test, ...), accuracy_score(y_test, ...)) ;
-3. le résultat sert à choisir : if score > best, best_... = ..., ou max / argmax / sorted
-   sur la liste ou le dictionnaire rempli dans la boucle.
+3. ce score TEST sert à choisir : if score > best (comparaison d'ordre sur le score ou une
+   variable qui le porte), best = max(best, score), ou max / argmax / sorted / idxmax sur la
+   liste ou le dictionnaire qui reçoit ce score, hors appel de mise en page (set_ylim, plot).
+
+Depuis 0.3.2, un if sans rapport avec le score (if i % 3 == 0) ou un max sur une autre liste
+ne suffit plus : les 4 alertes sur les exemples de scikit-learn étaient des faux positifs.
 """
 
 from __future__ import annotations
@@ -22,6 +26,11 @@ METHODES_MODELE = {"fit", "score", "predict", "predict_proba", "decision_functio
 CHOIX = {"max", "min", "sorted", "argmax", "argmin", "idxmax", "idxmin",
          "nlargest", "nsmallest", "sort_values", "sort"}
 REMPLISSAGE = {"append", "extend", "add", "update", "insert"}
+ORDRE = (ast.Gt, ast.GtE, ast.Lt, ast.LtE)
+# appels qui laissent passer un choix : best = int(np.argmax(scores)), print(max(scores))
+NEUTRES = {"print", "int", "float", "round", "str", "list", "tuple", "dict", "abs"}
+# GridSearchCV(estimator=est) : le mot-clé désigne le modèle, pas un hyperparamètre
+CLES_MODELE = {"estimator", "base_estimator", "estimators", "classifier", "regressor", "model"}
 
 
 def _lieu(ctx, ligne):
@@ -72,7 +81,10 @@ def _hyperparametre(corps, variables):
             if classe:
                 for kw in n.keywords:
                     if kw.arg and _noms(kw.value) & variables:
-                        return kw.arg
+                        if kw.arg in CLES_MODELE:
+                            modele = True
+                        else:
+                            return kw.arg
             if (isinstance(f, ast.Attribute) and f.attr in METHODES_MODELE
                     and isinstance(f.value, ast.Name) and f.value.id in variables):
                 modele = True
@@ -88,8 +100,9 @@ def _est_metrique(ctx, appel):
     return "." not in nom and (nom.endswith("_score") or nom.endswith("_error") or nom == "log_loss")
 
 
-def _evaluation_sur_test(ctx, corps):
-    """(appel, nom de la donnée TEST) pour le premier score / métrique sur TEST, sinon None."""
+def _evaluations_sur_test(ctx, corps):
+    """[(appel, nom de la donnée TEST)] pour chaque score / métrique sur TEST, dans l'ordre."""
+    trouvees = []
     lectures = ctx.lignee.lectures
     for racine in corps:
         for n in ast.walk(racine):
@@ -108,12 +121,35 @@ def _evaluation_sur_test(ctx, corps):
             if sur_test:
                 # accuracy_score(y_te, m.predict(X_te)) : citer X_te plutôt que y_te
                 variables = [nom for nom in sur_test if not nom.lower().startswith("y")]
-                return n, (variables or sur_test)[0]
-    return None
+                trouvees.append((n, (variables or sur_test)[0]))
+    return trouvees
 
 
-def _remplis(boucle, parents):
-    """Listes / dictionnaires remplis par la boucle (scores.append(...), res[k] = ...)."""
+def _porteurs(corps, appels):
+    """Noms qui portent le score sur TEST : s = m.score(X_te, y_te), puis t = s * 100, etc."""
+    noms = set()
+    for _ in range(3):  # propagation simple : s = ... ; t = s ; u = t
+        avant = len(noms)
+        for racine in corps:
+            for n in ast.walk(racine):
+                if isinstance(n, (ast.Assign, ast.AnnAssign, ast.AugAssign)) and n.value is not None:
+                    if _contient_score(n.value, appels, noms):
+                        cibles = n.targets if isinstance(n, ast.Assign) else [n.target]
+                        for c in cibles:
+                            noms |= {x.id for x in ast.walk(c) if isinstance(x, ast.Name)
+                                     and isinstance(x.ctx, ast.Store)}
+        if len(noms) == avant:
+            break
+    return noms
+
+
+def _contient_score(noeud, appels, porteurs):
+    """Le nœud contient un appel de score sur TEST, ou une variable qui en porte un."""
+    return any(id(n) in appels or (isinstance(n, ast.Name) and n.id in porteurs) for n in ast.walk(noeud))
+
+
+def _remplis(boucle, parents, appels, porteurs):
+    """Listes / dictionnaires qui reçoivent le score TEST (scores.append(s), res[k] = s)."""
     noms = set()
     if isinstance(boucle, COMPREHENSIONS):
         p = parents.get(id(boucle))
@@ -124,9 +160,10 @@ def _remplis(boucle, parents):
     for racine in boucle.body:
         for n in ast.walk(racine):
             if (isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
-                    and n.func.attr in REMPLISSAGE and isinstance(n.func.value, ast.Name)):
+                    and n.func.attr in REMPLISSAGE and isinstance(n.func.value, ast.Name)
+                    and any(_contient_score(a, appels, porteurs) for a in n.args)):
                 noms.add(n.func.value.id)
-            elif isinstance(n, (ast.Assign, ast.AugAssign)):
+            elif isinstance(n, (ast.Assign, ast.AugAssign)) and _contient_score(n.value, appels, porteurs):
                 cibles = n.targets if isinstance(n, ast.Assign) else [n.target]
                 for c in cibles:
                     if isinstance(c, ast.Subscript) and isinstance(c.value, ast.Name):
@@ -134,17 +171,22 @@ def _remplis(boucle, parents):
     return noms
 
 
-def _choix_dans_le_corps(boucle):
-    """if s > best: ... ou best_k = k dans le corps du for."""
+def _nom_appel(appel):
+    f = appel.func
+    return f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else None
+
+
+def _choix_dans_le_corps(boucle, appels, porteurs):
+    """if s > best: ... ou best = max(best, s) : le score TEST lui-même décide."""
     if not isinstance(boucle, ast.For):
         return False
     for racine in boucle.body:
         for n in ast.walk(racine):
-            if isinstance(n, ast.If) and isinstance(n.test, ast.Compare):
-                return True
-            if isinstance(n, ast.Assign) and any(
-                isinstance(c, ast.Name) and c.id.lower().startswith("best") for c in n.targets
-            ):
+            if (isinstance(n, ast.Compare) and any(isinstance(o, ORDRE) for o in n.ops)
+                    and _contient_score(n, appels, porteurs)):
+                return True  # if i % 3 == 0, if hasattr(...) : ne comptent plus
+            if (isinstance(n, ast.Call) and _nom_appel(n) in CHOIX
+                    and any(_contient_score(a, appels, porteurs) for a in n.args)):
                 return True
     return False
 
@@ -159,16 +201,30 @@ def _choix_englobant(boucle, parents):
     return nom in CHOIX
 
 
-def _choix_apres(arbre, boucle, remplis):
+def _sert_a_afficher(n, parents):
+    """np.min(scores) dans ax.set_ylim(...) ou plt.plot(...) : mise en page, pas un choix."""
+    p = parents.get(id(n))
+    while p is not None and not isinstance(p, ast.stmt):
+        if isinstance(p, ast.Call) and n is not p.func and _nom_appel(p) not in CHOIX | NEUTRES:
+            return True
+        n, p = p, parents.get(id(p))
+    return False
+
+
+def _choix_apres(arbre, boucle, remplis, parents):
     """max(scores), np.argmax(scores), sorted(res), pd.Series(scores).idxmax()... après la boucle."""
     if not remplis:
         return False
+    fin = getattr(boucle, "end_lineno", boucle.lineno)
     for n in ast.walk(arbre):
-        if not isinstance(n, ast.Call) or n.lineno < boucle.lineno:
+        if not isinstance(n, ast.Call) or n.lineno < boucle.lineno or _nom_appel(n) not in CHOIX:
             continue
-        f = n.func
-        nom = f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else None
-        if nom in CHOIX and _noms(n) & remplis:
+        if isinstance(boucle, ast.For) and n.lineno <= fin:
+            continue  # dans le corps : traité par _choix_dans_le_corps
+        arguments = list(n.args) + [kw.value for kw in n.keywords]
+        if isinstance(n.func, ast.Attribute):
+            arguments.append(n.func.value)  # pd.Series(scores).idxmax(), res.sort_values()
+        if any(_noms(a) & remplis for a in arguments) and not _sert_a_afficher(n, parents):
             return True
     return False
 
@@ -191,13 +247,15 @@ class ML009(Regle):
             parametre = _hyperparametre(corps, _variables(boucle))
             if parametre is None:
                 continue
-            evaluation = _evaluation_sur_test(ctx, corps)
-            if evaluation is None:
+            evaluations = _evaluations_sur_test(ctx, corps)
+            if not evaluations:
                 continue
-            if not (_choix_dans_le_corps(boucle) or _choix_englobant(boucle, parents)
-                    or _choix_apres(arbre, boucle, _remplis(boucle, parents))):
-                continue  # simple courbe (plt.plot) : pas de choix
-            appel, donnees = evaluation
+            appel, donnees = evaluations[0]
+            appels = {id(a) for a, _ in evaluations}
+            porteurs = _porteurs(corps, appels)
+            if not (_choix_dans_le_corps(boucle, appels, porteurs) or _choix_englobant(boucle, parents)
+                    or _choix_apres(arbre, boucle, _remplis(boucle, parents, appels, porteurs), parents)):
+                continue  # simple courbe (plt.plot), if sans rapport avec le score : pas de choix
             if appel.lineno in deja:
                 continue  # boucles imbriquées : une seule alerte
             deja.add(appel.lineno)

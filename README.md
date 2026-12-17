@@ -94,7 +94,7 @@ X_tr, X_te = train_test_split(X)  # noqa: ML004
 ```yaml
 repos:
   - repo: https://github.com/lokmen-abid/ML-Linter
-    rev: v0.3.1
+    rev: v0.3.2
     hooks:
       - id: ml-linter
 ```
