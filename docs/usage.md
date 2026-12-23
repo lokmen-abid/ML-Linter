@@ -53,7 +53,7 @@ X_s = StandardScaler().fit_transform(X)  # noqa: ML001
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/lokmen-abid/ML-Linter
-    rev: v0.3.0
+    rev: v0.4.0
     hooks:
       - id: ml-linter
 ```

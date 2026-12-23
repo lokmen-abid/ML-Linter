@@ -18,7 +18,7 @@ scaler = StandardScaler().fit(X)          # fitted on ALL the data
 X_train, X_test = train_test_split(X)     # split happens too late → leakage
 ```
 
-> ⚠️ Early stage: 7 rules available (preprocessing, feature selection, text vectorizers and resampling, 
+> ⚠️ Early stage: 7 rules available (preprocessing, feature selection, text vectorizers and resampling before the split, 
 fitting or tuning on the test set, missing seeds), 2 more coming. Feedback and stars welcome!
 
 ## Install
@@ -58,7 +58,7 @@ Exit code is `1` when problems are found, `0` otherwise, ready for CI.
 |-------|---------------------------------------------------|---------|
 | ML001 | Preprocessing fitted before train_test_split (data leakage) | ✅       |
 | ML002 | Model or transformer fitted on the test set       | ✅  |
-| ML003 | Test set used during training                     | 🚧 soon |
+| ML003 | Cross-validation on already preprocessed data     | 🚧 soon |
 | ML004 | Random split or search without `random_state`     | ✅       |
 | ML005 | Feature selection before the split                | ✅ |
 | ML006 | Model evaluated on its training data              | 🚧 soon |
@@ -94,7 +94,7 @@ X_tr, X_te = train_test_split(X)  # noqa: ML004
 ```yaml
 repos:
   - repo: https://github.com/lokmen-abid/ML-Linter
-    rev: v0.3.2
+    rev: v0.4.0
     hooks:
       - id: ml-linter
 ```
