@@ -46,3 +46,4 @@ nav:
       - ML005 Feature selection before the split: rules/ml005.md
       - ML008 Resampling before the split: rules/ml008.md
       - ML009 Tuning on the test set: rules/ml009.md
+      - ML002 Fitting on the test set: rules/ml002.md

@@ -19,6 +19,13 @@ TEXTES = {
         "ML001.why_stat": "Test-set statistics influence training: the score is slightly optimistic.",
         "ML001.why_sup": "The target of test rows leaks into the features: the score can be heavily inflated.",
         "ML001.fix": "split first, then fit on the training set only, or use a Pipeline.",
+        "ML002.message": "{objet} is fitted on {donnees} with {methode}() ({lieu}), which comes from train_test_split ({separation}).",
+        "ML002.message_nom": "{objet} is fitted on {donnees} with {methode}() ({lieu}), which looks like test data.",
+        "ML002.why": "The test set must stay unseen: once something is fitted on it, the score can no longer be trusted.",
+        "ML002.fix_fit": "fit on the training set only, and keep {donnees} for transform, predict or score.",
+        "ML002.fix_partial_fit": "fit on the training set only, and keep {donnees} for transform, predict or score.",
+        "ML002.fix_fit_transform": "fit on the training set only, and replace fit_transform({donnees}) with transform({donnees}).",
+        "ML002.fix_fit_resample": "resample the training set only, and evaluate on {donnees} unchanged.",
         "ML005.message": "{classe} selects features using the full data {donnees} ({lieu}) before train_test_split ({separation}).",
         "ML005.message_colonnes": "Columns are chosen from {calcul} on the full data ({lieu}) before train_test_split ({separation}).",
         "ML005.why": "Features are chosen by looking at the test set: on pure noise, accuracy can jump from 0.5 to 0.8.",
@@ -30,6 +37,7 @@ TEXTES = {
         "ML009.message_modele": "The loop ({boucle}) chooses the best model using the score on {donnees} ({lieu}).",
         "ML009.why": "The test set is used to tune the model: the final score will be too optimistic.",
         "ML009.fix": "tune with GridSearchCV (or a validation set) on the training data, then evaluate once on the test set.",
+
     },
     "fr": {
         "ML004.message": "{nom} est appelé {detail}.",
@@ -49,6 +57,13 @@ TEXTES = {
         "ML001.why_stat": "Les statistiques du jeu de test influencent l'entraînement : le score est un peu optimiste.",
         "ML001.why_sup": "La cible des lignes de test fuit dans les variables : le score peut être fortement gonflé.",
         "ML001.fix": "séparer d'abord, puis ajuster sur le jeu d'entraînement seulement, ou utiliser un Pipeline.",
+        "ML002.message": "{objet} est ajusté sur {donnees} avec {methode}() ({lieu}), qui vient de train_test_split ({separation}).",
+        "ML002.message_nom": "{objet} est ajusté sur {donnees} avec {methode}() ({lieu}), qui ressemble à un jeu de test.",
+        "ML002.why": "Le jeu de test doit rester inconnu : dès qu'un objet est ajusté dessus, le score n'est plus fiable.",
+        "ML002.fix_fit": "ajuster sur le jeu d'entraînement seulement, et garder {donnees} pour transform, predict ou score.",
+        "ML002.fix_partial_fit": "ajuster sur le jeu d'entraînement seulement, et garder {donnees} pour transform, predict ou score.",
+        "ML002.fix_fit_transform": "ajuster sur le jeu d'entraînement seulement, et remplacer fit_transform({donnees}) par transform({donnees}).",
+        "ML002.fix_fit_resample": "rééchantillonner le jeu d'entraînement seulement, et évaluer sur {donnees} sans le modifier.",
         "ML005.message": "{classe} choisit les variables avec toutes les données {donnees} ({lieu}) avant train_test_split ({separation}).",
         "ML005.message_colonnes": "Les colonnes sont choisies à partir de {calcul} sur toutes les données ({lieu}) avant train_test_split ({separation}).",
         "ML005.why": "Les variables sont choisies en regardant le jeu de test : sur des données sans signal, le score peut passer de 0,5 à 0,8.",
@@ -60,6 +75,7 @@ TEXTES = {
         "ML009.message_modele": "La boucle ({boucle}) choisit le meilleur modèle selon le score sur {donnees} ({lieu}).",
         "ML009.why": "Le jeu de test sert à régler le modèle : le score final sera trop optimiste.",
         "ML009.fix": "régler avec GridSearchCV (ou un jeu de validation) sur l'entraînement, puis évaluer une seule fois sur le test.",
+
     },
 }
 

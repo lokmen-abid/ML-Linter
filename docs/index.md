@@ -44,6 +44,7 @@ notebook.ipynb:cell 3:1:7 ML001 [severity: high, confidence: high]
 | Rule | Bug | Severity |
 |---|---|---|
 | [ML001](rules/ml001.md) | Preprocessing (scaler, imputer, target encoder, `fillna(mean)`) fitted before the split | high / medium |
+| [ML002](rules/ml002.md) | Model or transformer fitted on the test set (`scaler.fit_transform(X_test)`) | high |
 | [ML004](rules/ml004.md) | Missing `random_state` on a split, a search or a resampler | low |
 | [ML005](rules/ml005.md) | Feature selection (`SelectKBest`, `df.corr()`) before the split | high |
 | [ML008](rules/ml008.md) | Oversampling (SMOTE, `resample`) before the split or cross-validation | high |
