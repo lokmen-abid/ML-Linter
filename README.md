@@ -18,8 +18,8 @@ scaler = StandardScaler().fit(X)          # fitted on ALL the data
 X_train, X_test = train_test_split(X)     # split happens too late → leakage
 ```
 
-> ⚠️ Early stage: 6 rules available (preprocessing, feature selection and resampling before the split, 
-fitting or tuning on the test set, missing seeds), 3 more coming. Feedback and stars welcome!
+> ⚠️ Early stage: 7 rules available (preprocessing, feature selection, text vectorizers and resampling, 
+fitting or tuning on the test set, missing seeds), 2 more coming. Feedback and stars welcome!
 
 ## Install
 
@@ -62,7 +62,7 @@ Exit code is `1` when problems are found, `0` otherwise, ready for CI.
 | ML004 | Random split or search without `random_state`     | ✅       |
 | ML005 | Feature selection before the split                | ✅ |
 | ML006 | Model evaluated on its training data              | 🚧 soon |
-| ML007 | Text vectorizer fitted before the split           | 🚧 soon |
+| ML007 | Text vectorizer fitted before the split           | ✅ |
 | ML008 | Oversampling (SMOTE…) before the split            | ✅       |
 | ML009 | Hyperparameters tuned on the test score           | ✅       |
 

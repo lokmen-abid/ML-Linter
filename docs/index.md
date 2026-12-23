@@ -47,11 +47,12 @@ notebook.ipynb:cell 3:1:7 ML001 [severity: high, confidence: high]
 | [ML002](rules/ml002.md) | Model or transformer fitted on the test set (`scaler.fit_transform(X_test)`) | high |
 | [ML004](rules/ml004.md) | Missing `random_state` on a split, a search or a resampler | low |
 | [ML005](rules/ml005.md) | Feature selection (`SelectKBest`, `df.corr()`) before the split | high |
+| [ML007](rules/ml007.md) | Text vectorizer (`TfidfVectorizer`, Keras `Tokenizer`) fitted before the split | medium |
 | [ML008](rules/ml008.md) | Oversampling (SMOTE, `resample`) before the split or cross-validation | high |
 | [ML009](rules/ml009.md) | Hyperparameters chosen on the test set | medium |
 
-Coming next: fitting on the test set (ML002), cross-validation without a pipeline (ML003),
-evaluating on the training data (ML006), text vectorizers fitted before the split (ML007).
+Coming next: cross-validation without a pipeline (ML003),
+evaluating on the training data (ML006).
 
 ## How much does it matter?
 

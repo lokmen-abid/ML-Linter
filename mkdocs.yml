@@ -47,3 +47,4 @@ nav:
       - ML008 Resampling before the split: rules/ml008.md
       - ML009 Tuning on the test set: rules/ml009.md
       - ML002 Fitting on the test set: rules/ml002.md
+      - ML007 Text vectorizer before the split: rules/ml007.md
