@@ -42,6 +42,7 @@ nav:
   - Usage: usage.md
   - Rules:
       - ML001 Preprocessing before the split: rules/ml001.md
+      - ML003 Cross-validation without a Pipeline: rules/ml003.md
       - ML004 Missing random seed: rules/ml004.md
       - ML005 Feature selection before the split: rules/ml005.md
       - ML008 Resampling before the split: rules/ml008.md

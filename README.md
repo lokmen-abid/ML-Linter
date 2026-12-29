@@ -57,12 +57,12 @@ Exit code is `1` when problems are found, `0` otherwise, ready for CI.
 | Code  | Problem                                           | Status  |
 |-------|---------------------------------------------------|---------|
 | ML001 | Preprocessing fitted before train_test_split (data leakage) | ✅       |
-| ML002 | Model or transformer fitted on the test set       | ✅  |
-| ML003 | Cross-validation on already preprocessed data     | 🚧 soon |
+| ML002 | Model or transformer fitted on the test set       | ✅       |
+| ML003 | Cross-validation on already preprocessed data     | ✅       |
 | ML004 | Random split or search without `random_state`     | ✅       |
-| ML005 | Feature selection before the split                | ✅ |
+| ML005 | Feature selection before the split                | ✅       |
 | ML006 | Model evaluated on its training data              | 🚧 soon |
-| ML007 | Text vectorizer fitted before the split           | ✅ |
+| ML007 | Text vectorizer fitted before the split           | ✅       |
 | ML008 | Oversampling (SMOTE…) before the split            | ✅       |
 | ML009 | Hyperparameters tuned on the test score           | ✅       |
 

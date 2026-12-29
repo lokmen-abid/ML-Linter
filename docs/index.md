@@ -45,14 +45,14 @@ notebook.ipynb:cell 3:1:7 ML001 [severity: high, confidence: high]
 |---|---|---|
 | [ML001](rules/ml001.md) | Preprocessing (scaler, imputer, target encoder, `fillna(mean)`) fitted before the split | high / medium |
 | [ML002](rules/ml002.md) | Model or transformer fitted on the test set (`scaler.fit_transform(X_test)`) | high |
+| [ML003](rules/ml003.md) | Cross-validation on already preprocessed data, without a `Pipeline` | high / medium |
 | [ML004](rules/ml004.md) | Missing `random_state` on a split, a search or a resampler | low |
 | [ML005](rules/ml005.md) | Feature selection (`SelectKBest`, `df.corr()`) before the split | high |
 | [ML007](rules/ml007.md) | Text vectorizer (`TfidfVectorizer`, Keras `Tokenizer`) fitted before the split | medium |
 | [ML008](rules/ml008.md) | Oversampling (SMOTE, `resample`) before the split or cross-validation | high |
 | [ML009](rules/ml009.md) | Hyperparameters chosen on the test set | medium |
 
-Coming next: cross-validation without a pipeline (ML003),
-evaluating on the training data (ML006).
+Coming next: evaluating on the training data (ML006).
 
 ## How much does it matter?
 
@@ -62,6 +62,7 @@ Measured on random data, where the honest score is 0.5:
 |---|---|---|
 | Feature selection before the split (ML005) | 0.80 accuracy | 0.53 |
 | Target encoder fitted before the split (ML001) | 0.76 AUC | 0.50 |
+| Feature selection before cross-validation (ML003) | 0.75 accuracy | 0.48 |
 | Best k chosen on the test set (ML009) | 0.58 accuracy | 0.52 |
 
 The full write-up, with the code of every experiment, is in the
