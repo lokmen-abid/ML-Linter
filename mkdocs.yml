@@ -45,6 +45,7 @@ nav:
       - ML003 Cross-validation without a Pipeline: rules/ml003.md
       - ML004 Missing random seed: rules/ml004.md
       - ML005 Feature selection before the split: rules/ml005.md
+      - ML006 Evaluating on the training data: rules/ml006.md
       - ML008 Resampling before the split: rules/ml008.md
       - ML009 Tuning on the test set: rules/ml009.md
       - ML002 Fitting on the test set: rules/ml002.md
