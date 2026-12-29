@@ -6,6 +6,7 @@
 
 
 📖 Documentation: https://lokmen-abid.github.io/ML-Linter/
+📝 Article: [Five silent bugs that inflate your ML scores](https://lokmenabid.medium.com/five-silent-bugs-that-inflate-your-ml-scores-9fa9b334942f)
 
 **Catch the silent bugs that make your ML results look better than they are.**
 
@@ -94,7 +95,7 @@ X_tr, X_te = train_test_split(X)  # noqa: ML004
 ```yaml
 repos:
   - repo: https://github.com/lokmen-abid/ML-Linter
-    rev: v0.4.0
+    rev: v0.5.0
     hooks:
       - id: ml-linter
 ```
